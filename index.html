@@ -308,10 +308,6 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
 .question-content { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 24px clamp(17px, 5vw, 48px); text-align: center; }
 .question-content h2 { margin: 0; font: 800 clamp(23px, 4.3vw, 44px)/1.18 var(--slab); text-wrap: balance; }
 .question-content h2:focus, .answer:focus { outline: none; }
-.timer { display: flex; align-items: center; gap: 8px; border: 1px solid #73523b; border-radius: 99px; padding: 4px 13px; background: #231711; color: var(--gold-light); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.timer span[data-icon] { display: flex; }
-.timer svg { width: 18px; height: 18px; }
-.timer-low { border-color: #b6644f; color: #ffb6a6; }
 .answer { width: 100%; padding: 12px 16px 16px; border: 1px solid #966a41; border-radius: 7px; background: #18100c; }
 .answer-label { margin: 0 0 5px; color: var(--gold); font-size: 12px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
 #answer-text { margin: 0; color: #ffe7b4; font: 700 clamp(18px, 3vw, 30px)/1.3 var(--slab); }
@@ -460,11 +456,6 @@ progress::-moz-progress-bar { background: var(--gold); border-radius: 99px; }
       <button class="icon-button" type="button" data-close="question-dialog" aria-label="Frage schliessen"><span data-icon="close"></span></button>
     </div>
     <div class="question-content">
-      <div class="timer" id="timer">
-        <span data-icon="clock"></span>
-        <span id="clock">1:00</span>
-        <span class="visually-hidden" id="timer-status" role="status"></span>
-      </div>
       <h2 id="question-title" tabindex="-1" autofocus></h2>
       <button type="button" class="button button-gold reveal-button" id="reveal"><span data-icon="eye"></span> Antwort aufdecken</button>
       <div class="answer" id="answer" hidden tabindex="-1">
@@ -624,7 +615,6 @@ const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   undo: '<path d="M4 9h10a5 5 0 0 1 0 10h-4M9 4 4 9l5 5"/>',
-  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
   eye: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
   fleur: '<path d="M12 2c-2.8 3.3-4.2 5.2-2.7 9.2.6 1.7.8 2.5.8 3.8h3.8c0-1.3.2-2.1.8-3.8C16.2 7.2 14.8 5.3 12 2Z"/><path d="M10.1 15c-1-4.6-3.7-6.4-5.8-5.5-2.2 1-2 4.5.3 5.2-.3-1.1.4-2 1.4-2 1.1 0 1.9 1.1 2 2.3m5.9 0c1-4.6 3.7-6.4 5.8-5.5 2.2 1 2 4.5-.3 5.2.3-1.1-.4-2-1.4-2-1.1 0-1.9 1.1-2 2.3M7.5 15h9m-6 0c-.1 1.9-1.4 2.7-2.5 3.2m5.5-3.2c.1 1.9 1.4 2.7 2.5 3.2m-5.5-1.1c0 2 1.5 4.4 1.5 4.4s1.5-2.4 1.5-4.4"/>',
   trophy: '<path d="M7 4h10v6a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v5m-4 0h8"/>',
@@ -662,8 +652,6 @@ let game = loadGame();
 let summary;
 let currentCard = null;
 let currentTeam = '';
-let timerInterval;
-let deadline;
 let storageWarningShown = false;
 
 function loadGame() {
@@ -811,32 +799,10 @@ function openQuestion(card) {
   byId('right').innerHTML = `${icon('check')} Richtig · +${card.value}`;
   renderJudging();
 
-  deadline = Date.now() + 60_000;
-  byId('timer-status').textContent = '';
-  tick();
-  timerInterval = window.setInterval(tick, 150);
   questionDialog.showModal();
 }
 
-function tick() {
-  const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-  const minutes = Math.floor(remaining / 60);
-  const seconds = String(remaining % 60).padStart(2, '0');
-  const display = `${minutes}:${seconds}`;
-  if (byId('clock').textContent !== display) byId('clock').textContent = display;
-  byId('timer').classList.toggle('timer-low', remaining <= 10);
-  if (remaining === 0) {
-    byId('timer-status').textContent = 'Zeit abgelaufen.';
-    stopTimer();
-  }
-}
-
-function stopTimer() {
-  window.clearInterval(timerInterval);
-}
-
 function revealAnswer() {
-  stopTimer();
   byId('reveal').hidden = true;
   byId('answer').hidden = false;
   byId('answer').focus();
@@ -997,7 +963,6 @@ byId('undo').addEventListener('click', undo);
 byId('view-results').addEventListener('click', showResults);
 questionDialog.addEventListener('close', () => {
   if (questionDialog.open) return;
-  stopTimer();
   const finished = currentCard && summary.played.has(currentCard.id);
   currentCard = null;
   if (finished && summary.played.size === cards.length) {
